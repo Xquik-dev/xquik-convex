@@ -99,7 +99,7 @@
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
     "convex": "1.49.0",
-    "convex-test": "0.0.66",
+    "convex-test": "0.0.75",
     "eslint": "10.13.0",
     "fallow": "3.37.0",
     "fast-check": "4.10.2",
