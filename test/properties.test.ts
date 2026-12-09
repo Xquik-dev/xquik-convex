@@ -169,11 +169,13 @@ async function verdict(
 describe("the webhook signature check", () => {
   it("accepts every body signed with the secret within 5 minutes of the clock", { timeout: 20_000 }, async () => {
     expect.hasAssertions();
+
     const skew = integer({ max: FIVE_MINUTES_MS, min: -FIVE_MINUTES_MS });
     await holds(
       asyncProperty(secret, body, nonce, skew, async (secretKey, text, id, offset) => {
         const signed = await sign(text, { nonce: id, secret: secretKey, timestamp: String(NOW + offset) });
         const headers = new Headers(signed.headers);
+
         await expect(checkSignature(secretKey, headers, encoder.encode(text).buffer, NOW)).resolves.toStrictEqual({
           nonce: id,
           ok: true,
@@ -191,11 +193,13 @@ describe("the webhook signature check", () => {
 
   it("rejects every body changed in any byte after signing", { timeout: 20_000 }, async () => {
     expect.hasAssertions();
+
     const change = record({ at: nat(), shift: integer({ max: BYTE_VALUES - ONE, min: ONE }) });
     const text = string({ minLength: 1, unit: "grapheme" });
     await holds(
       asyncProperty(secret, text, change, async (secretKey, sent, { at, shift }) => {
         const changed = changeByte(sent, at, shift);
+
         await expect(verdict(secretKey, sent, changed, String(NOW))).resolves.toStrictEqual({
           ok: false,
           reason: "bad signature",
@@ -212,6 +216,7 @@ describe("the webhook timestamp check", () => {
     { timeout: 20_000 },
     async () => {
       expect.hasAssertions();
+
       const skew = oneof(
         integer({ max: FAR_FUTURE_MS, min: JUST_STALE_MS }),
         integer({ max: -JUST_STALE_MS, min: -NOW }),
@@ -240,6 +245,7 @@ describe("the webhook timestamp check", () => {
 describe("the operation argument validators", () => {
   it("pass generated valid arguments of every operation on to Xquik", { timeout: 60_000 }, async () => {
     expect.hasAssertions();
+
     const recorded = stubFetch(() => Response.json({ error: "stub" }, { status: REJECTED_BY_STUB }));
     await Promise.all(
       OPERATIONS.map(async ([id, { args }]) => {
@@ -252,11 +258,13 @@ describe("the operation argument validators", () => {
         );
       }),
     );
+
     expect(recorded).toHaveLength(OPERATIONS.length * RUNS_PER_OPERATION);
   });
 
   it("reject wrong or undeclared arguments of every operation before calling Xquik", { timeout: 60_000 }, async () => {
     expect.hasAssertions();
+
     const recorded = stubFetch(() => Response.json({ error: "stub" }, { status: REJECTED_BY_STUB }));
     await Promise.all(
       OPERATIONS.map(async ([id, { args }]) => {
@@ -265,12 +273,14 @@ describe("the operation argument validators", () => {
           asyncProperty(objectOf(args), async (valid) => {
             const sent = invalidArguments(args, valid);
             const rejected = await Promise.all(sent.map(async (invalid) => await call(id, invalid)));
+
             expect(sent.filter((_invalid, index) => !isValidationError(rejected[index]))).toStrictEqual([]);
           }),
           { numRuns: ONE, seed: SEED },
         );
       }),
     );
+
     expect(recorded).toStrictEqual([]);
   });
 });

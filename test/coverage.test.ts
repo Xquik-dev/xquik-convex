@@ -232,12 +232,14 @@ describe("every public operation in openapi.json", () => {
     { timeout: 5000 },
     async ({ id, method, path, responses }) => {
       expect.hasAssertions();
+
       const convex = componentTest();
       const expected = answer(id, responses);
       const recorded = stubFetch(() => expected.response);
       const args = required(find(id).args);
       const reference = makeFunctionReference<"action", Record<string, Value>, Value>(`operations:${id}`);
       const result = await convex.action(reference, args);
+
       expect(plain(result)).toStrictEqual(expected.result);
       expect(
         recorded.map((sent) => [`${sent.method} ${sent.url.pathname}`, sent.headers.get("x-api-key")]),
@@ -254,12 +256,16 @@ describe("every event type in openapi.json", () => {
 
   it.each(eventTypes)("the receiver stores a signed %s delivery once", { timeout: 5000 }, async (eventType) => {
     expect.hasAssertions();
+
     const convex = componentTest();
     const { url } = await convex.mutation(api.webhooks.add, { secret: SECRET });
     const path = new URL(url).pathname.replace("/xquik", "");
     const first = await convex.fetch(path, await signedPost(delivery(eventType, "9001")));
+
     await expect(first.text()).resolves.toBe("stored");
+
     const retry = await convex.fetch(path, await signedPost(delivery(eventType, "9001")));
+
     await expect(retry.text()).resolves.toBe("duplicate");
     await expect(convex.query(api.events.get, { streamEventId: "9001" })).resolves.toMatchObject({
       eventType,
@@ -270,9 +276,11 @@ describe("every event type in openapi.json", () => {
 
   it("the receiver answers the webhook.test alert", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const convex = componentTest();
     const { url } = await convex.mutation(api.webhooks.add, { secret: SECRET });
     const response = await convex.fetch(new URL(url).pathname.replace("/xquik", ""), await signedPost(TEST_ALERT));
+
     expect({ status: response.status, text: await response.text() }).toStrictEqual({ status: 200, text: "test" });
   });
 });

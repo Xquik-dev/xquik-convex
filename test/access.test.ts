@@ -13,6 +13,7 @@ const MISSING = {
 describe("access", () => {
   it("every public component function refuses a deployment without XQUIK_API_KEY", { timeout: 10_000 }, async () => {
     expect.hasAssertions();
+
     const convex = componentTest();
     const recorded = stubFetch(() => Response.json({}));
     const jobId = await convex.mutation(api.jobs.enqueue, {
@@ -36,6 +37,7 @@ describe("access", () => {
       "webhooks.remove": convex.action(api.webhooks.remove, { endpointId }),
     };
     const outcomes = await Promise.all(Object.values(calls).map(async (call) => await rejection(call)));
+
     expect(Object.fromEntries(Object.keys(calls).map((name, index) => [name, outcomes[index]]))).toStrictEqual({
       "events.get": MISSING,
       "events.list": MISSING,

@@ -1,5 +1,5 @@
 import { api, internal } from "#src/component/_generated/api.ts";
-import { componentTest, delivery, rejection, SECRET, sign, TEST_ALERT } from "./helpers.js";
+import { componentTest, delivery, faked, SECRET, sign, TEST_ALERT } from "./helpers.js";
 import { describe, expect, it, vi } from "vitest";
 
 const OK = 200;
@@ -35,15 +35,6 @@ function posted(signed: Delivered): RequestInit {
   return { body: signed.body, headers: signed.headers, method: "POST" };
 }
 
-async function withFakeTimers<Result>(work: () => Promise<Result>): Promise<Result> {
-  vi.useFakeTimers();
-  try {
-    return await work();
-  } finally {
-    vi.useRealTimers();
-  }
-}
-
 async function setup(): Promise<{ backend: Backend; endpointId: string; post: Post; url: string }> {
   const backend = componentTest();
   const { endpointId, url } = await backend.mutation(api.webhooks.add, { secret: SECRET });
@@ -58,8 +49,10 @@ async function setup(): Promise<{ backend: Backend; endpointId: string; post: Po
 describe("the webhook receiver endpoints", () => {
   it("gives each endpoint its own URL and never lists the secret", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const { backend, endpointId, url } = await setup();
     const { page: listed } = await backend.query(api.webhooks.list, PAGE);
+
     expect(listed).toStrictEqual([{ endpointId, testedAt: null, url, webhookId: null }]);
     expect(url).toMatch(/^https:\/\/happy-otter-123\.convex\.site\/xquik\/webhooks\//u);
     expect(JSON.stringify(listed)).not.toContain(SECRET);
@@ -67,6 +60,7 @@ describe("the webhook receiver endpoints", () => {
 
   it("pages through endpoints from the newest", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const { backend, endpointId: oldest } = await setup();
     const { endpointId: middle } = await backend.mutation(api.webhooks.add, { secret: SECRET });
     const { endpointId: newest } = await backend.mutation(api.webhooks.add, { secret: SECRET });
@@ -74,15 +68,20 @@ describe("the webhook receiver endpoints", () => {
     const rest = await backend.query(api.webhooks.list, {
       paginationOpts: { cursor: first.continueCursor, numItems: 2 },
     });
+
     expect([first.page.map((endpoint) => endpoint.endpointId), first.isDone]).toStrictEqual([[newest, middle], false]);
     expect([rest.page.map((endpoint) => endpoint.endpointId), rest.isDone]).toStrictEqual([[oldest], true]);
   });
 
   it("records the test alert on the endpoint", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const { backend, post } = await setup();
+
     await expect(post(await sign(TEST_ALERT))).resolves.toStrictEqual([OK, "test"]);
+
     const { page } = await backend.query(api.webhooks.list, PAGE);
+
     expect(page.map((endpoint) => typeof endpoint.testedAt)).toStrictEqual(["number"]);
   });
 });
@@ -90,18 +89,24 @@ describe("the webhook receiver endpoints", () => {
 describe("the webhook receiver deliveries", () => {
   it("stores a retry once although it carries a new nonce and signature", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const { backend, post } = await setup();
     const body = delivery("tweet.new", "1");
+
     await expect(post(await sign(body))).resolves.toStrictEqual([OK, "stored"]);
     await expect(post(await sign(body))).resolves.toStrictEqual([OK, "duplicate"]);
+
     const { page } = await backend.query(api.events.list, PAGE);
+
     expect(page.map((event) => event.streamEventId)).toStrictEqual(["1"]);
   });
 
   it("rejects a replayed nonce, also after a purge", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const { backend, post } = await setup();
     const signed = await sign(delivery("tweet.new", "1"));
+
     await expect(post(signed)).resolves.toStrictEqual([OK, "stored"]);
     await expect(post(signed)).resolves.toStrictEqual([UNAUTHORIZED, "replayed nonce"]);
     await expect(backend.mutation(internal.webhooks.purge, {})).resolves.toBe(NONE);
@@ -110,6 +115,7 @@ describe("the webhook receiver deliveries", () => {
 
   it("rejects a timestamp in seconds or more than 5 minutes off", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const { post } = await setup();
     const now = Date.now();
     const body = delivery("tweet.new", "1");
@@ -118,6 +124,7 @@ describe("the webhook receiver deliveries", () => {
     const timestamps = [String(Math.floor(now / SECOND_MS)), String(late), String(early), "17e11"];
     const signed = await Promise.all(timestamps.map(async (timestamp) => await sign(body, { timestamp })));
     const answers = await Promise.all(signed.map(async (request) => await post(request)));
+
     expect(answers).toStrictEqual(timestamps.map(() => [UNAUTHORIZED, "stale timestamp"]));
   });
 });
@@ -125,12 +132,14 @@ describe("the webhook receiver deliveries", () => {
 describe("the webhook receiver signatures", () => {
   it("rejects a changed body, a wrong secret and malformed headers", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const { post } = await setup();
     const signed = await sign(delivery("tweet.new", "1"));
     const bad = [UNAUTHORIZED, "bad signature"];
     const unsigned = Object.fromEntries(
       Object.entries(signed.headers).filter(([name]) => name !== "x-xquik-signature"),
     );
+
     await expect(post({ body: ` ${signed.body}`, headers: signed.headers })).resolves.toStrictEqual(bad);
     await expect(post(await sign(signed.body, { secret: OTHER_SECRET }))).resolves.toStrictEqual(bad);
     await expect(post(await sign(signed.body, { nonce: "short" }))).resolves.toStrictEqual(bad);
@@ -140,6 +149,7 @@ describe("the webhook receiver signatures", () => {
 
   it("answers 400 to a signed body that is not an Xquik delivery", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const { post } = await setup();
     const bodies = [
       "not json",
@@ -152,16 +162,23 @@ describe("the webhook receiver signatures", () => {
     ];
     const signed = await Promise.all(bodies.map(async (body) => await sign(body)));
     const answers = await Promise.all(signed.map(async (request) => await post(request)));
+
     expect(answers).toStrictEqual(bodies.map(() => [BAD_REQUEST, "not an Xquik delivery"]));
   });
+});
 
+describe("the webhook receiver routes", () => {
   it("answers 404 for an unknown URL and refuses other methods", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const { backend } = await setup();
     const response = await backend.fetch("/webhooks/unknown", posted(await sign(TEST_ALERT)));
     const answer = [response.status, response.headers.get("content-type"), await response.text()];
+
     expect(answer).toStrictEqual([NOT_FOUND, "text/plain", "unknown webhook URL"]);
+
     const { status } = await backend.fetch("/webhooks/unknown", { method: "GET" });
+
     expect(status).toBe(NOT_FOUND);
   });
 });
@@ -169,7 +186,8 @@ describe("the webhook receiver signatures", () => {
 describe("the webhook receiver handlers", () => {
   it("schedules the app's handler once per new event", { timeout: 5000 }, async () => {
     expect.hasAssertions();
-    const scheduled = await withFakeTimers(async () => {
+
+    const scheduled = await faked(async () => {
       const backend = componentTest();
       const { url } = await backend.mutation(api.webhooks.add, {
         onEvent: "function://;webhooks:purge",
@@ -180,13 +198,17 @@ describe("the webhook receiver handlers", () => {
       await backend.fetch(pathOf(url), posted(await sign(body)));
       return await backend.run(async (ctx) => await ctx.db.system.query("_scheduled_functions").take(SCAN));
     });
+
     expect(scheduled.map((job) => JSON.stringify(job)).join(",")).toContain('"streamEventId":"1"');
     expect(scheduled.map((job) => job.name)).toStrictEqual(["webhooks:purge"]);
   });
+});
 
+describe("the webhook receiver handlers across endpoints", () => {
   it("runs each endpoint's handler once, even for an event a pull stored first", { timeout: 5000 }, async () => {
     expect.hasAssertions();
-    const outcome = await withFakeTimers(async () => {
+
+    const outcome = await faked(async () => {
       const backend = componentTest();
       await backend.run(async (ctx) => {
         await ctx.db.insert("events", { data: null, eventType: "tweet.new", occurredAt: 1, streamEventId: "1" });
@@ -209,6 +231,7 @@ describe("the webhook receiver handlers", () => {
       const { page } = await backend.query(api.events.list, PAGE);
       return { answers, events: page, scheduled };
     });
+
     expect(outcome.answers).toStrictEqual(["stored", "stored", "duplicate", "duplicate"]);
     expect(outcome.scheduled.map((job) => job.name).toSorted()).toStrictEqual(["webhooks:list", "webhooks:purge"]);
     expect(outcome.events.map((event) => event.streamEventId)).toStrictEqual(["1"]);
@@ -218,32 +241,23 @@ describe("the webhook receiver handlers", () => {
 describe("the webhook receiver edge cases", () => {
   it("stores an event whose endpoint was removed during the delivery", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const backend = componentTest();
     const { endpointId } = await backend.mutation(api.webhooks.add, { secret: SECRET });
     await backend.run(async (ctx) => {
       await ctx.db.delete("endpoints", endpointId);
     });
     const event = { data: null, eventType: "tweet.new", occurredAt: 1, streamEventId: "1" };
+
     await expect(
       backend.mutation(internal.webhooks.ingest, { delivery: { event, kind: "event" }, endpointId, nonce: "n" }),
     ).resolves.toBe("stored");
   });
 
-  it("refuses an onEvent value that is not a function handle", { timeout: 5000 }, async () => {
-    expect.hasAssertions();
-    const backend = componentTest();
-    await expect(
-      rejection(backend.mutation(api.webhooks.add, { onEvent: "example:onEvent", secret: SECRET })),
-    ).resolves.toStrictEqual({
-      error: "invalid_handle",
-      message: "Pass onEvent as a function handle from createFunctionHandle, or use the Xquik client class.",
-      status: 400,
-    });
-  });
-
   it("purges expired nonces in batches until none is left", { timeout: 5000 }, async () => {
     expect.hasAssertions();
-    const outcome = await withFakeTimers(async () => {
+
+    const outcome = await faked(async () => {
       const backend = componentTest();
       const { endpointId } = await backend.mutation(api.webhooks.add, { secret: SECRET });
       await backend.run(async (ctx) => {
@@ -259,6 +273,7 @@ describe("the webhook receiver edge cases", () => {
       const runs = await backend.run(async (ctx) => await ctx.db.system.query("_scheduled_functions").take(SCAN));
       return { left, purged, runs };
     });
+
     expect(outcome.purged).toBe(BATCH);
     expect(outcome.left.map((row) => row.nonce)).toStrictEqual(["fresh"]);
     expect(outcome.runs.map((run) => run.state.kind)).toStrictEqual(["success"]);

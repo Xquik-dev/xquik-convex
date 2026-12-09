@@ -119,9 +119,18 @@ function rejectionValue(error: unknown): unknown {
   return error;
 }
 
-async function rejection(promise: Readonly<Promise<unknown>>): Promise<unknown> {
-  return await promise.then(() => "resolved", rejectionValue);
+async function faked<Result>(body: () => Promise<Result>): Promise<Result> {
+  vi.useFakeTimers();
+  try {
+    return await body();
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
-export { componentTest, delivery, readSpec, rejection, SECRET, sign, stubFetch, TEST_ALERT };
+async function rejection(promise: Readonly<Promise<unknown>>): Promise<unknown> {
+  return await promise.then(() => "resolved").catch(rejectionValue);
+}
+
+export { componentTest, delivery, faked, readSpec, rejection, SECRET, sign, stubFetch, TEST_ALERT };
 export type { Recorded, Signed };

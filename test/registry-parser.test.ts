@@ -73,24 +73,30 @@ const BAD_REGISTRIES = [null, { operations: {} }, { schemas: {} }];
 describe("the registry parser", () => {
   it("accepts every shape and rejects anything else", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const objects = [
       { object: { field: { optional: false, shape: "string" } } },
       { object: { id: { optional: false, shape: "string", wire: "@id" } } },
     ];
+
     expect([...ACCEPTED, ...objects].filter((shape) => !isShape(shape))).toStrictEqual([]);
     expect(REJECTED.filter((shape) => isShape(shape))).toStrictEqual([]);
   });
 
   it("rejects a malformed registry", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const registry = { operations: { make: GOOD }, schemas: { Alpha: "string" } };
+
     expect(parseRegistry(registry)).toStrictEqual(registry);
+
     for (const bad of BAD_OPERATIONS) {
       expect(() => parseRegistry({ operations: bad, schemas: {} })).toThrow(MALFORMED);
     }
     for (const bad of BAD_REGISTRIES) {
       expect(() => parseRegistry(bad)).toThrow(MALFORMED);
     }
+
     expect(() => parseRegistry({ operations: {}, schemas: { Alpha: "string", Beta: "date" } })).toThrow(MALFORMED);
   });
 });
