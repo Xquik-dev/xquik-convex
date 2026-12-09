@@ -105,7 +105,7 @@
     "fast-check": "4.10.2",
     "globals": "17.14.0",
     "oxlint": "1.90.0",
-    "oxlint-tsgolint": "7.0.2005",
+    "oxlint-tsgolint": "7.0.2009",
     "prettier": "3.10.1",
     "publint": "0.3.25",
     "type-coverage": "2.31.2",
