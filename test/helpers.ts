@@ -120,7 +120,7 @@ function rejectionValue(error: unknown): unknown {
 }
 
 async function rejection(promise: Readonly<Promise<unknown>>): Promise<unknown> {
-  return await promise.then(() => "resolved", rejectionValue);
+  return await promise.then(() => "resolved").catch(rejectionValue);
 }
 
 export { componentTest, delivery, readSpec, rejection, SECRET, sign, stubFetch, TEST_ALERT };

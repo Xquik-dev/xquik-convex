@@ -3,6 +3,7 @@ import type { Infer, Value } from "convex/values";
 import { isRecord } from "./shape.js";
 import type { jobStatus } from "./schema.js";
 import { json } from "./values.js";
+import { matches } from "./registry.js";
 import type { Operation } from "./shape.js";
 import schema from "./schema.js";
 
@@ -127,5 +128,12 @@ function failed(definition: Operation, error: unknown): Failure {
   return { error: data, ok: false, retryable };
 }
 
-export { failed, isLive, isScheduled, jobDoc, outcome, plan, requireInterval, runsAfter, unexpected };
+function checked(definition: Operation, operation: string, sent: Readonly<Outcome>): Outcome {
+  if (sent.ok && !matches(definition.result, sent.result)) {
+    return unexpected(operation);
+  }
+  return sent;
+}
+
+export { checked, failed, isLive, isScheduled, jobDoc, outcome, plan, requireInterval, runsAfter };
 export type { Attempt, Failure, Outcome, Plan };
