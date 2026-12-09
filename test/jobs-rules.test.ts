@@ -14,11 +14,13 @@ const PAGE = { cursor: null, numItems: 5 };
 describe("job queries", () => {
   it("lists jobs by status and refuses bad input", { timeout: 10_000 }, async () => {
     expect.hasAssertions();
+
     const convex = componentTest();
     await convex.mutation(api.jobs.enqueue, { args: { id: "elonmusk" }, operation: "getUser" });
     const all = await convex.query(api.jobs.list, { paginationOpts: PAGE });
     const scheduled = await convex.query(api.jobs.list, { paginationOpts: PAGE, status: "scheduled" });
     const failedJobs = await convex.query(api.jobs.list, { paginationOpts: PAGE, status: "failed" });
+
     expect([all.page.length, scheduled.page.length, failedJobs.page.length]).toStrictEqual([ONE_JOB, ONE_JOB, NO_JOBS]);
     await expect(rejection(convex.mutation(api.jobs.enqueue, { args: {}, operation: "nope" }))).resolves.toStrictEqual({
       error: "unknown_operation",
@@ -36,12 +38,14 @@ describe("job queries", () => {
 
   it("skips a job that is gone or no longer scheduled", { timeout: 10_000 }, async () => {
     expect.hasAssertions();
+
     const convex = componentTest();
     const jobId = await convex.mutation(api.jobs.enqueue, { args: { id: "elonmusk" }, operation: "getUser" });
     await convex.mutation(api.jobs.cancel, { jobId });
     const recorded = stubFetch(() => Response.json({}));
     await convex.action(internal.jobs.run, { jobId });
     await convex.mutation(internal.jobs.finish, { jobId, outcome: { ok: true, result: null } });
+
     expect(recorded).toHaveLength(NO_REQUESTS);
     await expect(convex.query(api.jobs.get, { jobId })).resolves.toMatchObject({ runs: 0, status: "canceled" });
     await expect(convex.query(api.jobs.get, { jobId })).resolves.not.toHaveProperty("scheduledId");
@@ -95,13 +99,17 @@ describe(failed, () => {
       ok: false,
       retryable: true,
     });
+
     const errors = [new ConvexError({ status: 500 }), new ConvexError({ status: 404 }), new ConvexError("plain")];
+
     expect(errors.map((error) => failed(read, error).retryable)).toStrictEqual([true, false, true]);
   });
 
   it("retries a write only when it carries an Idempotency-Key", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const operations = [write, find("deleteDraft"), find("createExtraction")];
+
     expect(operations.map((operation) => failed(operation, new ConvexError({ status: 503 })).retryable)).toStrictEqual([
       false,
       false,
@@ -118,12 +126,14 @@ describe(failed, () => {
 describe(isLive, () => {
   it("counts a run as live only while its scheduled function waits or runs", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const runs = [
       { state: { kind: "pending" } },
       { state: { kind: "inProgress" } },
       { state: { kind: "canceled" } },
       null,
     ];
+
     expect(runs.map((scheduled) => isLive(scheduled))).toStrictEqual([true, true, false, false]);
   });
 });

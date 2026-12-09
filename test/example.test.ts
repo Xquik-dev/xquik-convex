@@ -63,7 +63,9 @@ async function modulesWithFunctions(): Promise<string[]> {
 describe("the example app's access checks", () => {
   it("refuses callers who are not signed in", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const backend = exampleTest();
+
     await expect(rejection(backend.query(api.example.events, { paginationOpts: FIRST_PAGE }))).resolves.toStrictEqual(
       unauthenticated,
     );
@@ -71,9 +73,11 @@ describe("the example app's access checks", () => {
 
   it("requireUser returns the signed-in subject", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const identity = { issuer: "https://convex.test", subject: "user1", tokenIdentifier: "https://convex.test|user1" };
     const signedIn = vi.fn<Auth["getUserIdentity"]>().mockResolvedValue(identity);
     const signedOut = vi.fn<Auth["getUserIdentity"]>().mockResolvedValue(null);
+
     await expect(requireUser({ auth: { getUserIdentity: signedIn } })).resolves.toBe("user1");
     await expect(rejection(requireUser({ auth: { getUserIdentity: signedOut } }))).resolves.toStrictEqual(
       unauthenticated,
@@ -84,18 +88,21 @@ describe("the example app's access checks", () => {
 describe("the example app's scheduled pull", () => {
   it("keeps 1 scheduled pull however often it runs", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const backend = exampleTest();
     const [first, second] = await withFakeTimers(async () => [
       await backend.mutation(internal.example.pull, {}),
       await backend.mutation(internal.example.pull, {}),
     ]);
     const jobs = await backend.query(components.xquik.jobs.list, { paginationOpts: FIRST_PAGE });
+
     expect(second).toBe(first);
     expect(jobs.page).toMatchObject([{ _id: first, everyMs: 300_000, key: "events" }]);
   });
 
   it("shows pulled events in the live query", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const backend = exampleTest().withIdentity({ subject: "user1" });
     stubFetch(() => Response.json({ events: [PULLED_EVENT], hasMore: false }));
     const { job, page } = await withFakeTimers(async () => {
@@ -105,6 +112,7 @@ describe("the example app's scheduled pull", () => {
       await backend.finishInProgressScheduledFunctions();
       return { job: scheduled, page: await backend.query(api.example.events, { paginationOpts: FIRST_PAGE }) };
     });
+
     expect(job).toMatchObject({ args: { limit: 100 }, everyMs: 300_000, operation: "listEvents" });
     expect(page.page.map((row) => row.streamEventId)).toStrictEqual(["9001"]);
   });
@@ -113,15 +121,19 @@ describe("the example app's scheduled pull", () => {
 describe("the example app's operations", () => {
   it("reads a profile through the component", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const backend = exampleTest().withIdentity({ subject: "user1" });
     const profile = { followers: 9, id: "44196397", name: "Elon Musk", username: "elonmusk" };
     const recorded = stubFetch(() => Response.json(profile));
+
     await expect(backend.action(internal.example.profile, { username: "elonmusk" })).resolves.toStrictEqual({
       followers: 9,
       name: "Elon Musk",
     });
     expect(recorded.map(({ url }) => url.pathname)).toStrictEqual(["/api/v1/x/users/elonmusk"]);
+
     stubFetch(() => Response.json({ id: "11348282", name: "NASA", username: "NASA" }));
+
     await expect(rejection(backend.action(internal.example.profile, { username: "NASA" }))).resolves.toStrictEqual({
       error: "no_follower_count",
       message: "X sent no follower count for NASA.",
@@ -131,23 +143,31 @@ describe("the example app's operations", () => {
 
   it.each(BAD_PROFILES)("rejects the profile answer %j", { timeout: 5000 }, async (answer) => {
     expect.hasAssertions();
+
     const backend = exampleTest().withIdentity({ subject: "user1" });
     stubFetch(() => Response.json(answer));
     const failure = await rejection(backend.action(internal.example.profile, { username: "NASA" }));
+
     expect(String(failure)).toContain('Return value validation failed for action "operations:getUser"');
   });
+});
 
+describe("the example app's drafts", () => {
   it("writes and deletes a draft through the component", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const backend = exampleTest().withIdentity({ subject: "user1" });
     const recorded = stubFetch(() => Response.json(DRAFT));
+
     await expect(backend.action(internal.example.draft, { text: "hi" })).resolves.toBe("77");
     expect(recorded.map(({ method, url }) => `${method} ${url.pathname}`)).toStrictEqual([
       "POST /api/v1/drafts",
       "DELETE /api/v1/drafts/77",
     ]);
+
     stubFetch(() => Response.json([]));
     const failure = await rejection(backend.action(internal.example.draft, { text: "hi" }));
+
     expect(String(failure)).toContain('Return value validation failed for action "operations:createDraft"');
   });
 });
@@ -155,16 +175,22 @@ describe("the example app's operations", () => {
 describe("the example app's webhooks", () => {
   it("creates a webhook that calls the app handler for each new event", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const backend = exampleTest().withIdentity({ subject: "user1" });
     const recorded = stubFetch(() => Response.json({ id: "42", secret: SECRET }));
     const { url, webhookId } = await backend.action(internal.example.watch, {});
+
     expect(webhookId).toBe("42");
     expect(recorded.map(({ body }): unknown => JSON.parse(body))).toStrictEqual([
       { eventTypes: ["tweet.new", "tweet.reply"], url },
     ]);
+
     const event = { data: null, eventType: "tweet.new", occurredAt: 1, streamEventId: "9001" };
+
     await expect(backend.mutation(internal.example.onEvent, { event })).resolves.toBeNull();
+
     const rows = await backend.run(async (ctx) => await ctx.db.query("notifications").take(MAX_ROWS));
+
     expect(rows.map(({ eventType, streamEventId }) => [streamEventId, eventType])).toStrictEqual([
       ["9001", "tweet.new"],
     ]);
@@ -174,6 +200,7 @@ describe("the example app's webhooks", () => {
 describe("the Xquik client's webhooks", () => {
   it("adds webhooks with and without an app handler", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const backend = exampleTest();
     const xquik = new Xquik(components.xquik);
     const onEvent = await backend.run(async () => await createFunctionHandle(internal.example.onEvent));
@@ -184,12 +211,14 @@ describe("the Xquik client's webhooks", () => {
       const calls = sent.mock.calls.map((call): unknown => call[1]);
       return { sent: JSON.stringify(calls), urls: [withHandler.url, withoutHandler.url] };
     });
+
     expect(added.urls[0]).not.toBe(added.urls[1]);
     expect(JSON.parse(added.sent)).toStrictEqual([{ onEvent, secret: SECRET }, { secret: SECRET }]);
   });
 
   it("creates webhooks with and without an app handler", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const backend = exampleTest();
     const xquik = new Xquik(components.xquik);
     const onEvent = await backend.run(async () => await createFunctionHandle(internal.example.onEvent));
@@ -204,6 +233,7 @@ describe("the Xquik client's webhooks", () => {
       const calls = sent.mock.calls.map((call): unknown => call[1]);
       return { ids: [withHandler.webhookId, withoutHandler.webhookId], sent: JSON.stringify(calls) };
     });
+
     expect(created.ids).toStrictEqual(["43", "43"]);
     expect(JSON.parse(created.sent)).toStrictEqual([
       { eventTypes: ["post.edited"], onEvent },
@@ -215,6 +245,7 @@ describe("the Xquik client's webhooks", () => {
 describe("the example app config", () => {
   it("mounts the component under /xquik/ with the app's API key", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     vi.doMock<{ default: unknown }>(import("xquik-convex/convex.config.js"), () => ({
       default: { componentDefinitionPath: "xquik", defaultName: "xquik" },
     }));
@@ -223,6 +254,7 @@ describe("the example app config", () => {
     const analyze: unknown = Reflect.get(app, "export");
     assert(typeof analyze === "function");
     const exported: unknown = Reflect.apply(analyze, app, []);
+
     expect(exported).toMatchObject({
       childComponents: [{ env: [["XQUIK_API_KEY", { name: "XQUIK_API_KEY", type: "envVar" }]], name: "xquik" }],
       httpMounts: { "/xquik/": "_reference/childComponent/xquik" },
@@ -233,15 +265,19 @@ describe("the example app config", () => {
 describe("the xquik-convex/test helper", () => {
   it("registers every component module that defines Convex functions", { timeout: 5000 }, async () => {
     expect.hasAssertions();
+
     const registered = Object.keys(xquikTest.modules).filter((key) => !key.includes("_generated"));
+
     await expect(modulesWithFunctions()).resolves.toStrictEqual(registered.toSorted());
   });
 
   it.each(Object.entries(xquikTest.modules))("loads the module behind %s", { timeout: 5000 }, async (path, load) => {
     expect.hasAssertions();
+
     const actual: unknown = await import(
       new URL(path.replace("./", "../src/").replace(/\.ts$/u, ".js"), import.meta.url).href
     );
+
     await expect(load()).resolves.toBe(actual);
   });
 });

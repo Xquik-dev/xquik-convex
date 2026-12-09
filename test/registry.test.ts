@@ -100,8 +100,10 @@ function schemaRef(name: string): unknown {
 describe("the generator", () => {
   it("writes the registry and 1 action export per public operation", { timeout: 10_000 }, async () => {
     expect.hasAssertions();
+
     const { ids, operations } = await generate();
     const names = ids.map((id) => `  ${id},`);
+
     expect(ids).toHaveLength(PUBLIC_OPERATIONS);
     expect(operations).toStrictEqual([
       'import { operations } from "./operation.js";',
@@ -115,19 +117,23 @@ describe("the generator", () => {
 
   it("keeps only API key operations and maps headers to camelCase arguments", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const registry = readRegistry(KEYED_SPEC);
+
     expect(registry.schemas).toStrictEqual({});
     expect(registry.operations).toStrictEqual(KEYED_OPERATIONS);
   });
 
   it("orders operations by ID", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const registry = readRegistry(
       spec({
         "/a": { get: { operationId: "alpha", responses: {} } },
         "/b": { get: { operationId: "zeta", responses: {} } },
       }),
     );
+
     expect(Object.keys(registry.operations)).toStrictEqual(["alpha", "zeta"]);
   });
 });
@@ -135,6 +141,7 @@ describe("the generator", () => {
 describe("the generated results", () => {
   it("types each result as the union of its success responses", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const registry = readRegistry({
       components: {
         responses: { One: ok({ type: "number" }) },
@@ -152,6 +159,7 @@ describe("the generated results", () => {
       },
       security: [{ apiKey: [] }],
     });
+
     expect(Object.values(registry.operations).map((operation) => [operation.response, operation.result])).toStrictEqual(
       [
         ["json", { union: [{ ref: "Zeta" }, "boolean"] }],
@@ -167,10 +175,12 @@ describe("the generated results", () => {
 
   it("reads every event type", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const events = spec(
       {},
       { EventType: { enum: ["tweet.new"] }, PostEventType: { enum: ["post.edited", NOT_AN_EVENT] } },
     );
+
     expect(eventTypes(events)).toStrictEqual(["tweet.new", "post.edited"]);
     expect(eventTypes(null)).toStrictEqual([]);
   });
@@ -187,9 +197,11 @@ describe("the generator errors", () => {
 
   it("names each reference cycle and each argument clash", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const clash = post(json({ properties: { id: { type: "string" } } }), { 201: {} }, [
       { in: "query", name: "id", schema: { type: "string" } },
     ]);
+
     expect(() => bodyRegistry({ allOf: [{ $ref: "#/components/schemas/Loop" }] }, LOOP_SCHEMAS)).toThrow(LOOP_CYCLE);
     expect(() => bodyRegistry({ $ref: "#/components/schemas/Node" }, NODE_SCHEMAS)).toThrow(
       "openapi.json has the reference cycle #/components/schemas/Node > #/components/schemas/Node.",

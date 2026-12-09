@@ -79,7 +79,9 @@ describe(validator, () => {
 
   it("builds Convex validators from objects, primitives and named schemas", { timeout: 5000 }, () => {
     expect.hasAssertions();
+
     const count = v.optional(v.number());
+
     expect(validator({ object: { count: { optional: true, shape: "number" } } })).toStrictEqual(v.object({ count }));
     expect(validator("any")).toStrictEqual(v.any());
     expect(validator("bytes")).toStrictEqual(v.bytes());
@@ -112,13 +114,18 @@ describe(project, () => {
     expect(project("any", { list: ["b", (): string => "ignored"] })).toStrictEqual({ list: ["b", null] });
     expect(project({ literal: "post" }, "post")).toBe("post");
   });
+});
 
+describe("project on unions and wrong kinds", () => {
   it("keeps the matching union member that holds the most data", { timeout: 5000 }, () => {
     expect.hasAssertions();
+
     const text: Field = { optional: false, shape: "string" };
     const posts: Shape = { union: [{ object: { id: text } }, { object: { id: text, text } }] };
+
     expect(project(posts, { extra: 1, id: "1", text: "hi" })).toStrictEqual({ id: "1", text: "hi" });
     expect(project(posts, { extra: 1, id: "1" })).toStrictEqual({ id: "1" });
+
     const either: Shape = {
       union: [
         { object: { alpha: text } },
@@ -126,6 +133,7 @@ describe(project, () => {
         { object: { count: { optional: false, shape: "number" } } },
       ],
     };
+
     expect(project(either, { alpha: "x", bravo: "y" })).toStrictEqual({ alpha: "x" });
     expect(project(either, { bravo: "y", other: 1 })).toStrictEqual({ bravo: "y" });
     expect(project(either, { other: 1 })).toStrictEqual({ other: 1 });

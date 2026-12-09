@@ -146,8 +146,10 @@ const CHAIN = Object.fromEntries<unknown>([
 describe("the schema reader", () => {
   it("turns schemas into shapes", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const paths = post(json(SHAPES_BODY), { 200: { content: { "application/json": {} } } });
     const registry = readRegistry(spec(paths, { "Tag~x": { type: "string" } }));
+
     expect(registry.operations["make"]).toMatchObject({ response: "json", result: "any" });
     expect(registry.schemas).toStrictEqual({ "Tag~0x": "string" });
     expect(argsOf(registry)).toStrictEqual([SHAPES_ARGS]);
@@ -155,14 +157,18 @@ describe("the schema reader", () => {
 
   it("merges allOf parts and a shared oneOf base at the node level", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const registry = bodyRegistry({ properties: NODE_PROPERTIES }, { Owner: { type: "string" }, Wallet: WALLET });
+
     expect(argsOf(registry)).toStrictEqual([NODE_ARGS]);
   });
 
   it("merges a property that two allOf parts both declare", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const parts = [{ properties: { mode: { type: "string" } } }, { properties: { mode: { enum: ["fast"] } } }];
     const registry = bodyRegistry({ properties: { both: { allOf: parts } } });
+
     expect(argsOf(registry)).toStrictEqual([
       { both: { optional: true, shape: { object: { mode: { optional: true, shape: { literal: "fast" } } } } } },
     ]);
@@ -170,12 +176,14 @@ describe("the schema reader", () => {
 
   it("names a JSON-LD key without its @ and keeps the wire name", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const doc = {
       properties: { "@id": { type: "string" }, "@type": { const: "A" }, "mail@to": { type: "string" } },
       required: ["@id"],
       type: "object",
     };
     const registry = bodyRegistry({ properties: { doc: { $ref: "#/components/schemas/Doc" } } }, { Doc: doc });
+
     expect(registry.schemas["Doc"]).toStrictEqual({
       object: {
         id: { optional: false, shape: "string", wire: "@id" },
@@ -189,6 +197,7 @@ describe("the schema reader", () => {
 describe("the oneOf reader", () => {
   it("keeps a field required only where every oneOf body requires it", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const body = json({
       oneOf: [
         {
@@ -199,6 +208,7 @@ describe("the oneOf reader", () => {
       ],
     });
     const registry = readRegistry(spec(post(body, { 204: {}, 400: { content: { "application/json": {} } } })));
+
     expect(registry.operations["make"]).toMatchObject({
       args: {
         note: { optional: true, shape: "string" },
@@ -212,6 +222,7 @@ describe("the oneOf reader", () => {
 
   it("merges oneOf bodies into lenient arguments and makes an optional body optional", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const body = json(
       {
         oneOf: [
@@ -222,6 +233,7 @@ describe("the oneOf reader", () => {
       false,
     );
     const registry = readRegistry(spec(post(body)));
+
     expect(registry.operations["make"]).toMatchObject({
       args: {
         step: { optional: true, shape: { union: [{ literal: "a" }, { literal: "b" }] } },
@@ -239,8 +251,10 @@ describe("the named schema store", () => {
     { timeout: 10_000 },
     () => {
       expect.hasAssertions();
+
       const body = json({ oneOf: [{ $ref: "#/components/schemas/Left" }, { $ref: "#/components/schemas/Right" }] });
       const registry = readRegistry({ components: SIDES, paths: post(body), security: [{ apiKey: [] }] });
+
       expect(argsOf(registry)).toStrictEqual([
         {
           flag: { optional: true, shape: "boolean" },
@@ -254,7 +268,9 @@ describe("the named schema store", () => {
 
   it("builds each named schema once however many paths share it", { timeout: 10_000 }, () => {
     expect.hasAssertions();
+
     const registry = bodyRegistry({ $ref: "#/components/schemas/S0" }, CHAIN);
+
     expect(Object.keys(registry.schemas)).toHaveLength(CHAIN_SCHEMAS);
     expect(registry.schemas["S29"]).toStrictEqual({
       object: { left: { optional: true, shape: { ref: "S30" } }, right: { optional: true, shape: { ref: "S30" } } },

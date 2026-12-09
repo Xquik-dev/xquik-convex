@@ -55,8 +55,10 @@ async function contracts(): Promise<Contract[]> {
 describe("the component's registered functions", () => {
   it("each declare an args validator and a returns validator", { timeout: 10_000 }, async () => {
     expect.hasAssertions();
+
     const found = await contracts();
     const unvalidated = found.filter((contract) => isUnvalidated(contract));
+
     expect(found).toHaveLength(REGISTERED);
     expect(unvalidated.map(({ name }) => name)).toStrictEqual([]);
   });

@@ -33,7 +33,7 @@
       "test/events.test.ts": 6,
       "test/example.test.ts": 4,
       "test/jobs-rules.test.ts": 9,
-      "test/jobs.test.ts": 3,
+      "test/jobs.test.ts": 2,
       "test/properties.test.ts": 1,
       "test/registry-parser.test.ts": 4,
       "test/registry-shapes.test.ts": 1,
