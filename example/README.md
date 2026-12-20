@@ -1,10 +1,11 @@
 # Convex X (Twitter) Example App
 
-[![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)\
+[![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)
+
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
 This example calls the Xquik API through the component.
 
-Use this Convex X (Twitter) example to test Xquik webhooks and tweet search.
+Use this Convex X (Twitter) example to test Xquik webhooks and profile reads.
 It installs the component from this repository.
 
 Xquik is the world's fastest and cheapest X Twitter scraper service with the most complete X data.
