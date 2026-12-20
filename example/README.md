@@ -4,7 +4,7 @@
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
 This example calls the Xquik API through the component.
 
-Use this Convex X (Twitter) example by Xquik to run the component in a real app.
+Use this Convex X (Twitter) example to test Xquik webhooks and tweet search.
 It installs the component from this repository.
 
 Xquik is the world's fastest and cheapest X Twitter scraper service with the most complete X data.

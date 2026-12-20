@@ -4,7 +4,7 @@
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
 This Convex component calls the Xquik API.
 
-Use this Convex X (Twitter) webhook component by Xquik to read tweets & posts and receive events.
+Use this Convex X (Twitter) webhook component to search tweets and receive events.
 It adds typed actions, signed webhook delivery & live event queries to your app.
 
 Xquik is the world's fastest and cheapest X (Twitter) scraper service with the most complete X (Twitter) data.
@@ -40,7 +40,7 @@ app.use(xquik, { httpPrefix: "/xquik/", env: { XQUIK_API_KEY: app.env.XQUIK_API_
 export default app;
 ```
 
-Set your key from the [Xquik dashboard](https://xquik.com/dashboard).
+Set your key from the [Xquik dashboard](https://dashboard.xquik.com/en/api-keys).
 Every component function answers `missing_api_key` until you set it.
 
 ```bash
