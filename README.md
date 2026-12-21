@@ -3,10 +3,11 @@
 [![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)
 
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
-This Convex Twitter component calls the Xquik API.
+This Convex Twitter component calls the Xquik X (Twitter) data API.
 
 Use this Convex Twitter webhook component to search tweets & receive signed events.
 It adds 190 TypeScript Twitter API actions, X webhook verification & live queries.
+Pay-as-you-go reads cost $0.00015 per result.
 Run Twitter search, tweet search, Twitter profiles & Twitter monitoring in Convex.
 
 Xquik is the world's fastest and cheapest X (Twitter) scraper service with the most complete X (Twitter) data.
@@ -42,6 +43,7 @@ app.use(xquik, { httpPrefix: "/xquik/", env: { XQUIK_API_KEY: app.env.XQUIK_API_
 export default app;
 ```
 
+Sign up at [dashboard.xquik.com/en/signup](https://dashboard.xquik.com/en/signup).
 Create an API key in the [Xquik dashboard](https://dashboard.xquik.com/en/api-keys).
 Public reads need no X API key or Twitter API key from X Corp.
 Every component function answers `missing_api_key` until you set `XQUIK_API_KEY`.
@@ -190,9 +192,9 @@ xquikTest.register(t);
 
 ### Do I need an X (Twitter) developer account?
 
-No. Public reads need only 1 Xquik API key.
+No. Public reads and search run on Xquik's own infrastructure with 1 Xquik API key.
 You need no X developer account or Twitter developer account for public reads.
-X account actions like posting & bookmarking need a connected X account.
+Connected X (Twitter) accounts serve only posting and write actions such as creating posts, replies, likes, retweets, bookmarks, follows, and direct messages.
 
 ### Is this the official X (Twitter) API?
 
@@ -201,8 +203,68 @@ This component calls Xquik's Twitter scraper API, not the official Twitter API.
 
 ### How does Xquik X (Twitter) API pricing work?
 
-Xquik charges only for delivered, unique, filter-matching results.
-See [X API pricing & Twitter API pricing](https://docs.xquik.com/guides/billing) for current plans & live prices.
+Xquik is the cheapest X (Twitter) data API.
+It charges only for delivered, unique, filter-matching results.
+No monthly subscription is required, and no free tier exists on Xquik or marketplaces.
+
+- **Pay-as-you-go.** USD 0.00015 per credit, or USD 0.15 per 1,000 results. The minimum top-up is USD 10 for 66,666 credits, and credits never expire.
+- **Starter plan.** USD 20 per month for 140,000 credits, at USD 0.00014 per credit. Unused credits carry over and monitor slots are unlimited.
+- **Pro plan.** USD 99 per month for 770,000 credits, at USD 0.00013 per credit. Unused credits carry over and monitor slots are unlimited.
+- **Business plan.** USD 199 per month for 1,670,000 credits, at USD 0.00012 per credit. That saves up to 20% over pay-as-you-go with carry-over and unlimited monitors.
+- **Public reads.** 1 credit per delivered tweet, profile, reply, follower, or trends list. X Articles cost 5 credits, and AI analysis costs 2 credits per post.
+- **Posts and replies.** 30 credits per text post or reply, plus 2 credits per started MB of attached media.
+- **Direct messages and standard writes.** 10 credits per completed direct message, like, retweet, bookmark, or follow.
+- **Active monitors.** 30 credits per active monitor-hour. 1-second checks, stored events, and signed webhooks are included.
+- **Zero-charge guarantee.** 0 credits on empty, failed, duplicate, or filtered searches.
+
+See [X API pricing & Twitter API pricing](https://docs.xquik.com/guides/billing) or [billing](https://dashboard.xquik.com/en/billing) for current plans & live prices.
+
+### Can I migrate from TwitterAPI.io?
+
+Yes. TwitterAPI.io shut down permanently on 2026-12-19 with `410 service_discontinued`.
+Xquik is a drop-in TwitterAPI.io alternative with `x-api-key` headers and `next_cursor` pagination.
+Pay-as-you-go reads cost USD 0.00015 per unique, delivered, filter-matching result, with 0 credits on empty calls.
+Follow the [TwitterAPI.io migration guide](https://docs.xquik.com/alternatives/twitterapi-io).
+
+## Access without an account & remote MCP
+
+### Prepaid guest wallets
+
+Need REST access without an account outside Convex?
+Prepaid [Guest Wallets](https://docs.xquik.com/guides/guest-wallets) fund from USD 10 to USD 250 without signing up, at USD 0.00015 per credit.
+Create a hosted checkout after explicit confirmation with a random UUID v4 `Idempotency-Key` from `uuidgen`.
+
+```bash
+idempotency_key=$(uuidgen | tr '[:upper:]' '[:lower:]')
+response=$(curl -sS -X POST https://xquik.com/api/v1/guest-wallets \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $idempotency_key" \
+  -d '{"amount_minor": 1000, "currency": "usd"}')
+XQUIK_GUEST_KEY=$(jq -r '.api_key' <<<"$response")
+checkout_url=$(jq -r '.checkout_url' <<<"$response")
+```
+
+Store `api_key` and `Idempotency-Key` as secrets, never in logs or source code.
+Share only `checkout_url` to complete checkout.
+Poll `GET https://xquik.com/api/v1/guest-wallets/status` with `Authorization: Bearer $XQUIK_GUEST_KEY` until `usable` is `true`.
+Guest Wallets cover eligible paid-read routes only, such as tweet search, user search, timelines, profiles, followers, and trends.
+They exclude writes, monitors, webhooks, extractions, draws, and account management.
+
+### Direct reads per call
+
+For per-call HTTP 402 reads with Tempo USDC, follow the [MPP quickstart](https://docs.xquik.com/mpp/quickstart).
+Direct MPP HTTP 402 covers only the 21 fixed-price `x-payment-info` GET routes in Xquik's OpenAPI spec.
+Those 21 routes cover single tweets, tweet embeds, tweet translations, user profiles, follow checks, X Articles, trends, and `/api/v1/trends`.
+They also cover community info, community analytics, list info, broadcasts, Spaces, Space replays, and 7 sports routes under `/api/v1/x/sports/{league}/games`.
+X Articles (`GET /api/v1/x/articles/{tweetId}`) cost USD 0.00075 per call, and the other 20 routes cost USD 0.00015 each.
+Direct MPP does not cover tweet search, user search, or timelines.
+Use a prepaid Guest Wallet or an Xquik API key for search and timeline reads.
+
+### Remote MCP
+
+For MCP clients, connect `https://xquik.com/mcp` over `Streamable HTTP` with `OAuth 2.1` or an `x-api-key` header.
+Code Mode loads 4 tools (`docs`, `search`, `execute`, and `whoami`) to keep agent context small.
+Read the [MCP guide](https://docs.xquik.com/mcp/overview).
 
 ## Develop
 
@@ -222,6 +284,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for each check.
 
 - [Xquik Convex guide](https://docs.xquik.com/guides/convex)
 - [Xquik API reference](https://docs.xquik.com/api-reference/overview)
+- [Xquik llms.txt](https://xquik.com/llms.txt)
+- [Docs llms.txt](https://docs.xquik.com/llms.txt)
+- [Guest Wallets guide](https://docs.xquik.com/guides/guest-wallets)
+- [MPP quickstart](https://docs.xquik.com/mpp/quickstart)
+- [MCP guide](https://docs.xquik.com/mcp/overview)
 - [Webhook signature verification](https://docs.xquik.com/webhooks/verification)
 - [Organization support policy](https://github.com/Xquik-dev/.github/blob/main/SUPPORT.md)
 - [Security policy](SECURITY.md)
