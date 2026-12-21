@@ -1,7 +1,7 @@
 {
   "name": "xquik-convex",
   "version": "0.2.1",
-  "description": "Convex component for X (Twitter) data API & actions through Xquik from $0.00015 per result, with signed webhooks & live queries. Not affiliated with X Corp.",
+  "description": "Cheapest Convex component for X (Twitter) posts, tweets, data API & actions through Xquik from $0.00015 per result, with signed webhooks & live queries. Not affiliated with X Corp.",
   "license": "Apache-2.0",
   "author": {
     "name": "Xquik",
