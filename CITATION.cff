@@ -1,10 +1,11 @@
 cff-version: 1.2.0
 message: If you use Xquik Convex Twitter component, cite it using this metadata.
-title: Xquik Convex Twitter component
+title: Xquik Convex X (Twitter) Webhook & API Component
 type: software
 abstract: >-
-  Convex Twitter component for Xquik in TypeScript. Call the Twitter API,
-  receive signed Twitter webhook events & run live queries in Convex apps.
+  Convex X (Twitter) component & X (Twitter) data API client for Xquik in
+  TypeScript. Call the Twitter API, receive signed Twitter webhook events & run
+  live queries in Convex apps.
 authors:
   - name: Xquik
     website: https://xquik.com
@@ -18,3 +19,4 @@ keywords:
   - Twitter webhook
   - Twitter API TypeScript
   - X API
+  - X (Twitter) data API

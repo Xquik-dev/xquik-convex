@@ -3,10 +3,11 @@
 [![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)
 
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
-This Convex Twitter component calls the Xquik API.
+This Convex Twitter component calls the Xquik X (Twitter) data API.
 
 Use this Convex Twitter webhook component to search tweets & receive signed events.
 It adds 190 TypeScript Twitter API actions, X webhook verification & live queries.
+Pay-as-you-go reads cost $0.00015 per result.
 Run Twitter search, tweet search, Twitter profiles & Twitter monitoring in Convex.
 
 Xquik is the world's fastest and cheapest X (Twitter) scraper service with the most complete X (Twitter) data.
@@ -42,6 +43,7 @@ app.use(xquik, { httpPrefix: "/xquik/", env: { XQUIK_API_KEY: app.env.XQUIK_API_
 export default app;
 ```
 
+Sign up at [dashboard.xquik.com/en/signup](https://dashboard.xquik.com/en/signup).
 Create an API key in the [Xquik dashboard](https://dashboard.xquik.com/en/api-keys).
 Public reads need no X API key or Twitter API key from X Corp.
 Every component function answers `missing_api_key` until you set `XQUIK_API_KEY`.
@@ -202,7 +204,16 @@ This component calls Xquik's Twitter scraper API, not the official Twitter API.
 ### How does Xquik X (Twitter) API pricing work?
 
 Xquik charges only for delivered, unique, filter-matching results.
-See [X API pricing & Twitter API pricing](https://docs.xquik.com/guides/billing) for current plans & live prices.
+Pay-as-you-go reads cost $0.00015 per result with a $10 minimum top-up.
+Monthly plans start at $20, with up to 20% volume discounts.
+See [X API pricing & Twitter API pricing](https://docs.xquik.com/guides/billing) or [billing](https://dashboard.xquik.com/en/billing) for current plans & live prices.
+
+## Accountless access & remote MCP
+
+Need accountless REST access outside Convex?
+Prepaid [Guest Wallets](https://docs.xquik.com/guides/guest-wallets) start at $10 with no signup, at $0.00015 per result.
+For per-call HTTP 402 reads with Tempo USDC, follow the [MPP quickstart](https://docs.xquik.com/mpp/quickstart).
+For MCP clients, connect `https://xquik.com/mcp` per the [MCP guide](https://docs.xquik.com/mcp/overview).
 
 ## Develop
 
@@ -222,6 +233,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for each check.
 
 - [Xquik Convex guide](https://docs.xquik.com/guides/convex)
 - [Xquik API reference](https://docs.xquik.com/api-reference/overview)
+- [Xquik llms.txt](https://xquik.com/llms.txt)
+- [Docs llms.txt](https://docs.xquik.com/llms.txt)
+- [Guest Wallets guide](https://docs.xquik.com/guides/guest-wallets)
+- [MPP quickstart](https://docs.xquik.com/mpp/quickstart)
+- [MCP guide](https://docs.xquik.com/mcp/overview)
 - [Webhook signature verification](https://docs.xquik.com/webhooks/verification)
 - [Organization support policy](https://github.com/Xquik-dev/.github/blob/main/SUPPORT.md)
 - [Security policy](SECURITY.md)
