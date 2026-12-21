@@ -15,6 +15,9 @@ Xquik is independent and not affiliated with X Corp.
 
 ## Run the example app
 
+Create an API key in the [Xquik dashboard](https://dashboard.xquik.com/en/api-keys).
+Public reads need only 1 Xquik API key.
+
 ```bash
 npm ci
 npx convex codegen --component-dir ./src/component
@@ -28,6 +31,6 @@ npx convex run example:profile '{"username": "NASA"}'
 `example:watch` creates a webhook that reaches the component's receiver.
 `example:events` lists stored events for signed-in users.
 
-Next, read the [component README](../README.md), the [Xquik Convex guide](https://docs.xquik.com/guides/convex) or the [benchmarks](https://xquik.com/benchmarks).
+Next, read the [component README](../README.md), [Convex guide](https://docs.xquik.com/guides/convex), [billing guide](https://docs.xquik.com/guides/billing) or [benchmarks](https://xquik.com/en/benchmarks).
 
 Xquik is an independent third-party service. Not affiliated with X Corp. "Twitter" and "X" are trademarks of X Corp.
