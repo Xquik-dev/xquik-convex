@@ -3,10 +3,11 @@
 [![Framer builds a tweet ticker with Xquik](https://img.youtube.com/vi/4UOSpoOoC3Y/maxresdefault.jpg)](https://youtu.be/4UOSpoOoC3Y?t=367)
 
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
-This Convex component calls the Xquik API.
+This Convex Twitter component calls the Xquik API.
 
-Use this Convex X (Twitter) webhook component to search tweets and receive events.
-It adds typed actions, signed webhook delivery & live event queries to your app.
+Use this Convex Twitter webhook component to search tweets & receive signed events.
+It adds 190 TypeScript Twitter API actions, X webhook verification & live queries.
+Run Twitter search, tweet search, Twitter profiles & Twitter monitoring in Convex.
 
 Xquik is the world's fastest and cheapest X (Twitter) scraper service with the most complete X (Twitter) data.
 Most other Apify Actors charge before filtering or deduplication.
@@ -41,8 +42,9 @@ app.use(xquik, { httpPrefix: "/xquik/", env: { XQUIK_API_KEY: app.env.XQUIK_API_
 export default app;
 ```
 
-Set your key from the [Xquik dashboard](https://dashboard.xquik.com/en/api-keys).
-Every component function answers `missing_api_key` until you set it.
+Create an API key in the [Xquik dashboard](https://dashboard.xquik.com/en/api-keys).
+Public reads need no X API key or Twitter API key from X Corp.
+Every component function answers `missing_api_key` until you set `XQUIK_API_KEY`.
 
 ```bash
 npx convex env set XQUIK_API_KEY xq_your_key
@@ -51,6 +53,7 @@ npx convex env set XQUIK_API_KEY xq_your_key
 ## Call the X (Twitter) API from TypeScript in Convex
 
 The component has 190 typed actions, 1 per public operation in the [API reference](https://docs.xquik.com/api-reference/overview).
+Search Twitter data & X data with full TypeScript Twitter API types.
 Each action takes the operation's path, query, header & body fields side by side.
 Convex checks the arguments & the result of each call.
 This action reads the latest tweets of 1 account.
@@ -119,6 +122,7 @@ export const onEvent = internalMutation({
 });
 ```
 
+Connect a Twitter monitor to receive signed Twitter webhooks in Convex.
 The component creates the Xquik webhook at `https://<deployment>.convex.site/xquik/webhooks/<token>`.
 It keeps the signing secret in its own table.
 Each delivery must carry a valid `X-Xquik-Signature` & a timestamp within 5 minutes.
@@ -186,13 +190,19 @@ xquikTest.register(t);
 
 ### Do I need an X (Twitter) developer account?
 
-No. Public reads need only an Xquik API key.
-Private reads & account actions need a connected X (Twitter) account.
+No. Public reads need only 1 Xquik API key.
+You need no X developer account or Twitter developer account for public reads.
+X account actions like posting & bookmarking need a connected X account.
 
 ### Is this the official X (Twitter) API?
 
-No. Xquik runs its own REST API.
-This component calls that API, not the official X (Twitter) API.
+No. Xquik runs an independent [X API alternative](https://docs.xquik.com/alternatives/x-api) & Twitter API alternative.
+This component calls Xquik's Twitter scraper API, not the official Twitter API.
+
+### How does Xquik X (Twitter) API pricing work?
+
+Xquik charges only for delivered, unique, filter-matching results.
+See [X API pricing & Twitter API pricing](https://docs.xquik.com/guides/billing) for current plans & live prices.
 
 ## Develop
 
