@@ -42,17 +42,12 @@ Replace `openapi.json` with the latest `https://xquik.com/openapi.json`. Then ru
 
 ## Release a version
 
-1. Raise `version` in `package.json` and `package-lock.json`, and put its changes under a `## <version>` heading in `CHANGELOG.md`.
-2. Merge that change to `main`, then run the dry run from a clean `main`. It runs `bin/check-local`, packs the package, lists its files and runs `npm publish --dry-run`.
+Before you enable GitHub Actions for releases, create the `npm` environment. Set `kriptoburak` as its only required reviewer. Turn off the option that lets administrators bypass review. Allow deployments only from tags that match `v*`.
 
-   ```bash
-   bin/release-local --dry-run
-   ```
+Set up the npm trusted publisher for `xquik-convex`. Use `Xquik-dev/xquik-convex`, `release.yml` and the `npm` environment. Allow direct publishing with `npm publish`.
 
-3. Name the Keychain item that holds an npm token that can publish `xquik-convex`, then release.
+Raise the version in `package.json` and `package-lock.json`. Add the release notes to `CHANGELOG.md`. Merge the change to `main` and push the matching `vMAJOR.MINOR.PATCH` tag. The tag starts the build. Publishing waits for approval in `npm`.
 
-   ```bash
-   NPM_KEYCHAIN_SERVICE=<service> NPM_KEYCHAIN_ACCOUNT=<account> bin/release-local
-   ```
+For a manual run, select the version tag in `workflow_dispatch`. Leave `dry_run` on to check the build without publishing. To publish from that tag, clear `dry_run` and approve the deployment.
 
-`bin/release-local` publishes the tarball it packed, tags the commit and creates the GitHub release with the tarball and the notes. A rerun repeats the checks and the pack, then skips the upload, tag or release that already happened. It stops when npm serves a different tarball for the same version. npm signs every version it serves, and `npm audit signatures` checks those signatures. Releases carry no npm provenance, because npm only makes provenance in a hosted CI run.
+Run `bin/release-local --dry-run` to inspect the package on your machine. Use one release path per version.
