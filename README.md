@@ -208,10 +208,10 @@ Pay-as-you-go reads cost $0.00015 per result with a $10 minimum top-up.
 Monthly plans start at $20, with up to 20% volume discounts.
 See [X API pricing & Twitter API pricing](https://docs.xquik.com/guides/billing) or [billing](https://dashboard.xquik.com/en/billing) for current plans & live prices.
 
-## Accountless access & remote MCP
+## Access without an account & remote MCP
 
-Need accountless REST access outside Convex?
-Prepaid [Guest Wallets](https://docs.xquik.com/guides/guest-wallets) start at $10 with no signup, at $0.00015 per result.
+Need REST access without an account outside Convex?
+Prepaid [Guest Wallets](https://docs.xquik.com/guides/guest-wallets) start at $10 without signing up, at $0.00015 per result.
 For per-call HTTP 402 reads with Tempo USDC, follow the [MPP quickstart](https://docs.xquik.com/mpp/quickstart).
 For MCP clients, connect `https://xquik.com/mcp` per the [MCP guide](https://docs.xquik.com/mcp/overview).
 
