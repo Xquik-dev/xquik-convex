@@ -61,6 +61,7 @@ exceptions:
   - Telegram
   - Top posts
   - Twitter
+  - TwitterAPI.io
   - TypeScript
   - URLs?
   - With Replies

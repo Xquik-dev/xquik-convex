@@ -4,8 +4,9 @@ title: Xquik Convex X (Twitter) Webhook & API Component
 type: software
 abstract: >-
   Convex X (Twitter) component & X (Twitter) data API client for Xquik in
-  TypeScript. Call the Twitter API, receive signed Twitter webhook events & run
-  live queries in Convex apps.
+  TypeScript from USD 0.00015 per result. Search tweets, read posts, call 190
+  Twitter API actions, receive signed Twitter webhook events & run live queries
+  in Convex apps. Not affiliated with X Corp.
 authors:
   - name: Xquik
     website: https://xquik.com
@@ -16,6 +17,10 @@ keywords:
   - Xquik
   - Convex Twitter
   - Convex component
+  - Twitter search
+  - tweet search
+  - Twitter monitor
+  - Twitter scraper
   - Twitter webhook
   - Twitter API TypeScript
   - X API
