@@ -5,10 +5,10 @@
 [Watch Framer build a tweet ticker with Xquik, from 6:07](https://youtu.be/4UOSpoOoC3Y?t=367).
 This Convex Twitter component calls the Xquik X (Twitter) data API.
 
-Use this Convex Twitter webhook component to search tweets & receive signed events.
+Use this Convex Twitter webhook component to search tweets, read posts & receive signed events.
 It adds 190 TypeScript Twitter API actions, X webhook verification & live queries.
-Pay-as-you-go reads cost $0.00015 per result.
-Run Twitter search, tweet search, Twitter profiles & Twitter monitoring in Convex.
+Pay-as-you-go reads cost USD 0.00015 per unique, delivered, filter-matching result.
+Run Twitter search, tweet search, Twitter profiles & Twitter monitoring in Convex on Xquik's own infrastructure.
 
 Xquik is the world's fastest and cheapest X (Twitter) scraper service with the most complete X (Twitter) data.
 Most other Apify Actors charge before filtering or deduplication.
@@ -127,11 +127,13 @@ export const onEvent = internalMutation({
 Connect a Twitter monitor to receive signed Twitter webhooks in Convex.
 The component creates the Xquik webhook at `https://<deployment>.convex.site/xquik/webhooks/<token>`.
 It keeps the signing secret in its own table.
-Each delivery must carry a valid `X-Xquik-Signature` & a timestamp within 5 minutes.
-A replayed nonce gets a 401.
+Each delivery verifies `X-Xquik-Signature` as the `sha256=` HMAC-SHA256 digest of `<timestamp>.<nonce>.<rawBody>`.
+It checks `X-Xquik-Timestamp` within 5 minutes and rejects any replayed `X-Xquik-Nonce` with a 401.
+A scheduled job purges expired nonces after 10 minutes.
 The component stores a retry with the same `streamEventId` once.
 Your handler runs once per endpoint.
 The `webhook.test` alert gets a 200 & sets `testedAt` on the endpoint.
+Active 1-second monitors cost 30 credits per active monitor-hour, with stored events and signed webhooks included.
 
 To add a webhook made elsewhere, call `xquik.addWebhook(ctx, { secret })` from a mutation.
 Paste the URL it returns.
@@ -188,6 +190,51 @@ xquikTest.register(t);
 
 <!-- END: Include on https://convex.dev/components -->
 
+## Migrate from TwitterAPI.io
+
+TwitterAPI.io permanently discontinued its API on 2026-12-19 and now returns HTTP `410` (`service_discontinued`).
+Xquik is the cheapest active TwitterAPI.io alternative at USD 0.00015 per unique, delivered, filter-matching result.
+Empty searches, retries, failed calls, and filtered rows cost 0 credits.
+Both services authenticate with the `x-api-key` header and paginate with `next_cursor` and `cursor`.
+Replace retired TwitterAPI.io `fetch` calls in Convex actions with typed `components.xquik.operations.*` calls.
+
+| Retired TwitterAPI.io route                      | Convex component action                                                      | Key parameter changes                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `GET /twitter/tweet/advanced_search`             | `components.xquik.operations.searchTweets`                                   | Rename `query` to `q`, keep `queryType`, `cursor`, and `limit`            |
+| `GET /twitter/user/info`                         | `components.xquik.operations.getUser`                                        | Pass username or ID as `id`                                               |
+| `GET /twitter/user/last_tweets`                  | `components.xquik.operations.getUserTweets`                                  | Pass username or ID as `id`, keep `cursor` and `includeReplies`           |
+| `GET /twitter/user/search`                       | `components.xquik.operations.searchUsers`                                    | Rename `query` to `q`, keep `cursor`                                      |
+| `GET /twitter/user/followers`                    | `components.xquik.operations.getUserFollowers`                               | Pass username or ID as `id`, keep `cursor`                                |
+| `GET /twitter/user/check_follow_relationship`    | `components.xquik.operations.checkFollow`                                    | Rename `source_user_name` and `target_user_name` to `source` and `target` |
+| `GET /twitter/trends`                            | `components.xquik.operations.getXTrends`                                     | Keep `woeid` and `count`                                                  |
+| `POST /oapi/tweet_filter/add_rule` and WebSocket | `components.xquik.operations.createKeywordMonitor` and `xquik.createWebhook` | Rename `value` to `query`, receive verified webhook events                |
+
+Swap a retired TwitterAPI.io search call in Convex for a typed component action.
+
+```ts
+import { v } from "convex/values";
+import { components } from "./_generated/api";
+import { internalAction } from "./_generated/server";
+
+export const searchMigrated = internalAction({
+  args: { cursor: v.optional(v.string()), q: v.string() },
+  handler: async (ctx, { cursor, q }) =>
+    await ctx.runAction(components.xquik.operations.searchTweets, { cursor, limit: 20, q, queryType: "Latest" }),
+});
+```
+
+Public reads and search run on Xquik's own infrastructure without an X account or login cookies.
+Connected X accounts serve only posting and write actions.
+Read the [TwitterAPI.io migration guide](https://docs.xquik.com/alternatives/twitterapi-io) for every route mapping.
+
+## Rate limits
+
+Read endpoints allow 500 requests per second per account.
+Change endpoints allow 6,000 requests per minute, and connected-account X actions allow 120 requests per minute.
+Every authenticated response sends `RateLimit-Policy` and `RateLimit` headers.
+A `429` (`rate_limit_exceeded`) throws a `ConvexError` with `retryAfter` in seconds.
+See the [rate limits guide](https://docs.xquik.com/guides/rate-limits) to handle Twitter rate limit exceeded errors.
+
 ## Questions
 
 ### Do I need an X (Twitter) developer account?
@@ -208,9 +255,9 @@ It charges only for delivered, unique, filter-matching results.
 No monthly subscription is required, and no free tier exists on Xquik or marketplaces.
 
 - **Pay-as-you-go.** USD 0.00015 per credit, or USD 0.15 per 1,000 results. The minimum top-up is USD 10 for 66,666 credits, and credits never expire.
-- **Starter plan.** USD 20 per month for 140,000 credits, at USD 0.00014 per credit. Unused credits carry over and monitor slots are unlimited.
-- **Pro plan.** USD 99 per month for 770,000 credits, at USD 0.00013 per credit. Unused credits carry over and monitor slots are unlimited.
-- **Business plan.** USD 199 per month for 1,670,000 credits, at USD 0.00012 per credit. That saves up to 20% over pay-as-you-go with carry-over and unlimited monitors.
+- **Starter plan.** USD 20 per month for 140,000 credits, at USD 0.000143 per credit (4% savings). Unused credits carry over and monitor slots are unlimited.
+- **Pro plan.** USD 99 per month for 770,000 credits, at USD 0.000129 per credit (14% savings). Unused credits carry over and monitor slots are unlimited.
+- **Business plan.** USD 199 per month for 1,670,000 credits, at USD 0.000119 per credit (20% savings). Unused credits carry over and monitor slots are unlimited.
 - **Public reads.** 1 credit per delivered tweet, profile, reply, follower, or trends list. X Articles cost 5 credits, and AI analysis costs 2 credits per post.
 - **Posts and replies.** 30 credits per text post or reply, plus 2 credits per started MB of attached media.
 - **Direct messages and standard writes.** 10 credits per completed direct message, like, retweet, bookmark, or follow.
@@ -224,7 +271,7 @@ See [X API pricing & Twitter API pricing](https://docs.xquik.com/guides/billing)
 Yes. TwitterAPI.io shut down permanently on 2026-12-19 with `410 service_discontinued`.
 Xquik is a drop-in TwitterAPI.io alternative with `x-api-key` headers and `next_cursor` pagination.
 Pay-as-you-go reads cost USD 0.00015 per unique, delivered, filter-matching result, with 0 credits on empty calls.
-Follow the [TwitterAPI.io migration guide](https://docs.xquik.com/alternatives/twitterapi-io).
+See the [migration table above](#migrate-from-twitterapiio) or the [TwitterAPI.io migration guide](https://docs.xquik.com/alternatives/twitterapi-io).
 
 ## Access without an account & remote MCP
 
