@@ -42,7 +42,7 @@ Replace `openapi.json` with the latest `https://xquik.com/openapi.json`. Then ru
 
 ## Release a version
 
-Before you enable GitHub Actions for releases, create the `npm` environment. Set `kriptoburak` as its only required reviewer. Turn off the option that lets administrators bypass review. Allow deployments only from tags that match `v*`.
+Before you enable GitHub Actions for releases, create the `npm` environment. Set `burak-bayir` as its only required reviewer. Turn off the option that lets administrators bypass review. Allow deployments only from tags that match `v*`.
 
 Set up the npm trusted publisher for `xquik-convex`. Use `Xquik-dev/xquik-convex`, `release.yml` and the `npm` environment. Allow direct publishing with `npm publish`.
 
