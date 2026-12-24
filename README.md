@@ -133,7 +133,7 @@ A scheduled job purges expired nonces after 10 minutes.
 The component stores a retry with the same `streamEventId` once.
 Your handler runs once per endpoint.
 The `webhook.test` alert gets a 200 & sets `testedAt` on the endpoint.
-Active 1-second monitors cost 30 credits per active monitor-hour, with stored events and signed webhooks included.
+Active monitors check every second and cost 30 credits per active monitor-hour, with stored events and signed webhooks included.
 
 To add a webhook made elsewhere, call `xquik.addWebhook(ctx, { secret })` from a mutation.
 Paste the URL it returns.
@@ -194,7 +194,7 @@ xquikTest.register(t);
 
 TwitterAPI.io permanently discontinued its API on 2026-12-19 and now returns HTTP `410` (`service_discontinued`).
 Xquik is the cheapest active TwitterAPI.io alternative at USD 0.00015 per unique, delivered, filter-matching result.
-Empty searches, retries, failed calls, and filtered rows cost 0 credits.
+Empty searches, failed requests, and filtered rows cost 0 credits.
 Both services authenticate with the `x-api-key` header and paginate with `next_cursor` and `cursor`.
 Replace retired TwitterAPI.io `fetch` calls in Convex actions with typed `components.xquik.operations.*` calls.
 
