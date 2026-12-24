@@ -124,7 +124,7 @@
     "globals": "17.14.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
-    "prettier": "3.10.1",
+    "prettier": "3.10.3",
     "publint": "0.3.25",
     "type-coverage": "2.31.2",
     "typescript": "6.0.3",
