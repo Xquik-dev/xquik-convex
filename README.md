@@ -133,7 +133,9 @@ A scheduled job purges expired nonces after 10 minutes.
 The component stores a retry with the same `streamEventId` once.
 Your handler runs once per endpoint.
 The `webhook.test` alert gets a 200 & sets `testedAt` on the endpoint.
-Account and keyword monitors check every second, and post monitors check every 2 to 4 seconds.
+Active account monitors check every 1 to 3 seconds for accounts that posted within 2 hours.
+They check quieter accounts about every 10 seconds.
+Post monitors check every 2 to 4 seconds, and keyword searches can take an hour or more between checks.
 Each active monitor costs 30 credits per active monitor-hour, with stored events and signed webhooks included.
 
 To add a webhook made elsewhere, call `xquik.addWebhook(ctx, { secret })` from a mutation.
