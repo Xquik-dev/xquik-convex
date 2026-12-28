@@ -65,6 +65,18 @@ function runsAfter(runs: number, next: Plan): number {
   return runs;
 }
 
+function runArgs(
+  jobId: string,
+  job: { readonly args: Readonly<Record<string, unknown>>; readonly everyMs?: number; readonly runs: number },
+): Record<string, unknown> {
+  const given = Object.entries(job.args);
+  const generated: [string, string] = ["idempotencyKey", `${jobId}-${String(job.runs)}`];
+  if (typeof job.everyMs === "number") {
+    return Object.fromEntries([...given, generated]);
+  }
+  return Object.fromEntries([generated, ...given]);
+}
+
 function isScheduled(job: { readonly status: string } | null): job is { readonly status: "scheduled" } {
   if (job === null) {
     return false;
@@ -135,5 +147,5 @@ function checked(definition: Operation, operation: string, sent: Readonly<Outcom
   return sent;
 }
 
-export { checked, failed, isLive, isScheduled, jobDoc, outcome, plan, requireInterval, runsAfter };
+export { checked, failed, isLive, isScheduled, jobDoc, outcome, plan, requireInterval, runArgs, runsAfter };
 export type { Attempt, Failure, Outcome, Plan };

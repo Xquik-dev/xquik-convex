@@ -128,9 +128,16 @@ async function faked<Result>(body: () => Promise<Result>): Promise<Result> {
   }
 }
 
+async function tick(
+  convex: Readonly<Pick<TestConvex<typeof schema>, "finishInProgressScheduledFunctions">>,
+): Promise<void> {
+  vi.runOnlyPendingTimers();
+  await convex.finishInProgressScheduledFunctions();
+}
+
 async function rejection(promise: Readonly<Promise<unknown>>): Promise<unknown> {
   return await promise.then(() => "resolved").catch(rejectionValue);
 }
 
-export { componentTest, delivery, faked, readSpec, rejection, SECRET, sign, stubFetch, TEST_ALERT };
+export { componentTest, delivery, faked, readSpec, rejection, SECRET, sign, stubFetch, TEST_ALERT, tick };
 export type { Recorded, Signed };

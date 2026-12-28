@@ -1,4 +1,15 @@
-import { checked, failed, isLive, isScheduled, jobDoc, outcome, plan, requireInterval, runsAfter } from "./job.js";
+import {
+  checked,
+  failed,
+  isLive,
+  isScheduled,
+  jobDoc,
+  outcome,
+  plan,
+  requireInterval,
+  runArgs,
+  runsAfter,
+} from "./job.js";
 import { env, internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server.js";
 import { find, send } from "./request.js";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
@@ -77,8 +88,7 @@ const run = internalAction({
       return;
     }
     const definition = find(job.operation);
-    const args = Object.fromEntries([["idempotencyKey", `${jobId}-${String(job.runs)}`], ...Object.entries(job.args)]);
-    const sent = await send(definition, args, { apiKey: env.XQUIK_API_KEY, streamMs: STREAM_MS })
+    const sent = await send(definition, runArgs(jobId, job), { apiKey: env.XQUIK_API_KEY, streamMs: STREAM_MS })
       .then((value): Outcome => ({ ok: true, result: value }))
       .catch((error: unknown) => failed(definition, error));
     await ctx.runMutation(internal.jobs.finish, { jobId, outcome: checked(definition, job.operation, sent) });

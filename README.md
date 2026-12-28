@@ -166,9 +166,27 @@ Pass `filter: { eventType }` or `filter: { monitorId }` to narrow the list.
 await xquik.schedule(ctx, "listEvents", { limit: 100 }, { key: "events", everyMs: 5 * 60 * 1000 });
 ```
 
+Omit `idempotencyKey` when you schedule a repeating X (Twitter) post or tweet.
+
+```ts
+await xquik.schedule(
+  ctx,
+  "createTweet",
+  { account: "your_account", text: "Daily status update" },
+  { key: "daily-post", everyMs: 24 * 60 * 60 * 1000 },
+);
+```
+
 A call with the `key` of a live job returns that job's ID.
 Reads make up to 5 attempts on a 429, 5xx or network error.
-So do writes that take an `Idempotency-Key`, and the component fills that key.
+Writes that take an `Idempotency-Key` also make up to 5 attempts.
+In `schedule`, `idempotencyKey` is optional through the `ScheduleArgs` type.
+Repeating jobs with `everyMs` set always generate a distinct per-run `idempotencyKey` of `<jobId>-<run>`, even if your arguments include one.
+Retries within the same run reuse that run's key.
+One-off jobs keep a caller-supplied `idempotencyKey` across retries.
+If you omit that key, the component generates `<jobId>-<run>`.
+The guest-wallet operations `createGuestWallet` and `topUpGuestWallet` require a caller-supplied UUID v4 `idempotencyKey`.
+Schedule those operations only once with your own UUID v4 key, not as repeating jobs.
 A result that breaks its schema fails the job without a retry.
 Scheduled `listEvents` jobs store their events with the webhook events.
 Read a job with `components.xquik.jobs.get`.

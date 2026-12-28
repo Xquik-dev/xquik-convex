@@ -1,6 +1,7 @@
 import { api, components, internal } from "#example/convex/_generated/api.js";
-import { assert, describe, expect, it, vi } from "vitest";
-import { rejection, SECRET, stubFetch } from "./helpers.js";
+import { assert, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { faked, rejection, SECRET, stubFetch } from "./helpers.js";
+import type { OperationArgs, ScheduleArgs } from "#src/client.ts";
 import xquikTest, { register } from "#src/test.ts";
 import type { Auth } from "convex/server";
 import { convexTest } from "convex-test";
@@ -35,15 +36,6 @@ function exampleTest(): TestConvex<typeof schema> {
   const backend = convexTest(schema, exampleModules);
   register(backend);
   return backend;
-}
-
-async function withFakeTimers<Result>(run: () => Promise<Result>): Promise<Result> {
-  vi.useFakeTimers();
-  try {
-    return await run();
-  } finally {
-    vi.useRealTimers();
-  }
 }
 
 function isConvexFunction(value: unknown): boolean {
@@ -90,7 +82,7 @@ describe("the example app's scheduled pull", () => {
     expect.hasAssertions();
 
     const backend = exampleTest();
-    const [first, second] = await withFakeTimers(async () => [
+    const [first, second] = await faked(async () => [
       await backend.mutation(internal.example.pull, {}),
       await backend.mutation(internal.example.pull, {}),
     ]);
@@ -105,7 +97,7 @@ describe("the example app's scheduled pull", () => {
 
     const backend = exampleTest().withIdentity({ subject: "user1" });
     stubFetch(() => Response.json({ events: [PULLED_EVENT], hasMore: false }));
-    const { job, page } = await withFakeTimers(async () => {
+    const { job, page } = await faked(async () => {
       const jobId = await backend.mutation(internal.example.pull, {});
       const scheduled = await backend.query(components.xquik.jobs.get, { jobId });
       vi.runOnlyPendingTimers();
@@ -239,6 +231,30 @@ describe("the Xquik client's webhooks", () => {
       { eventTypes: ["post.edited"], onEvent },
       { eventTypes: ["post.edited"] },
     ]);
+  });
+});
+
+describe("the Xquik client's schedule", () => {
+  it("takes a write with or without the caller's idempotency key", { timeout: 5000 }, async () => {
+    expect.hasAssertions();
+
+    expectTypeOf<ScheduleArgs<"createTweet">["idempotencyKey"]>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<ScheduleArgs<"createTweet">["account"]>().toEqualTypeOf<string>();
+    expectTypeOf<keyof ScheduleArgs<"getUser">>().toEqualTypeOf<keyof OperationArgs<"getUser">>();
+
+    const backend = exampleTest();
+    const xquik = new Xquik(components.xquik);
+    const unkeyed = { account: "NASA", text: "hi" };
+    const keyed = { account: "NASA", idempotencyKey: "launch-1", text: "hi" };
+    const jobs = await faked(async () => {
+      await backend.mutation(async (ctx) => {
+        await xquik.schedule(ctx, "createTweet", unkeyed);
+        await xquik.schedule(ctx, "createTweet", keyed);
+      });
+      return await backend.query(components.xquik.jobs.list, { paginationOpts: FIRST_PAGE });
+    });
+
+    expect(jobs.page.map(({ args }): unknown => args)).toStrictEqual([keyed, unkeyed]);
   });
 });
 
