@@ -4,6 +4,7 @@ deduplication
 ESLint
 gitleaks
 jq
+Krrish
 nonces
 npm
 oxlint
@@ -11,6 +12,7 @@ Packagist
 publint
 Raycast
 repos
+Saurav
 SDKs
 shellcheck
 Strapi

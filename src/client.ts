@@ -60,11 +60,15 @@ class Xquik {
    *
    * While a job with the same `key` is scheduled or running, the call returns that job's ID.
    * Reads and writes that take an `Idempotency-Key` retry on a 429, a 5xx or a network error.
+   * Repeating jobs with `everyMs` set always send a generated `<jobId>-<run>` key on each run and reuse it across
+   * retries of that run.
+   * One-off jobs keep a caller-supplied `idempotencyKey` across retries, or generate `<jobId>-<run>` when omitted.
    *
    * @param {MutationCtx} ctx The mutation context that schedules the job.
    * @param {Name} operation The operation name, such as `"getUser"`.
-   * @param {OperationArgs<Name>} args The operation's arguments, typed from its schema.
-   * @param {Schedule} [options] `key` keeps 1 scheduled job per key. `everyMs` repeats the job, at 60,000 ms or more.
+   * @param {ScheduleArgs<Name>} args The operation's arguments, typed from its schema with `idempotencyKey` optional.
+   * @param {Schedule} [options] `key` keeps 1 scheduled job per key. `everyMs` repeats the job, at 60,000 ms or more,
+   * and generates a distinct `<jobId>-<run>` `idempotencyKey` on each run even when `args` includes one.
    * `delayMs` starts it later.
    * @returns {Promise<string>} The job ID.
    * @see https://docs.xquik.com/guides/convex#schedule-durable-twitter-api-jobs

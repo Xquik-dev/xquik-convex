@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2
+
+Released 2026-12-28.
+
+- Generate a distinct per-run `idempotencyKey` of `<jobId>-<run>` for each run of a repeating job with `everyMs` set. Retries of the same run reuse that key, and one-off jobs keep a caller-supplied key.
+- Make `idempotencyKey` optional in `Xquik.schedule` and export the new `ScheduleArgs` type.
+- **Upgrade note.** Existing repeating write jobs that passed a fixed `idempotencyKey` used to replay their first result on later runs. After you upgrade to `0.2.2`, those jobs execute and bill on every interval.
+- Thanks to Saurav Krrish for reporting the recurring-job `idempotencyKey` issue.
+
 ## 0.2.1
 
 - Mark the package free of side effects, so build tools can drop unused code.
