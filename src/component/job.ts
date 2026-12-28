@@ -1,6 +1,5 @@
 import { ConvexError, v } from "convex/values";
 import type { Infer, Value } from "convex/values";
-import type { Args } from "./request.js";
 import { isRecord } from "./shape.js";
 import type { jobStatus } from "./schema.js";
 import { json } from "./values.js";
@@ -66,9 +65,12 @@ function runsAfter(runs: number, next: Plan): number {
   return runs;
 }
 
-function runArgs(jobId: string, job: { readonly args: Args; readonly everyMs?: number; readonly runs: number }): Args {
+function runArgs(
+  jobId: string,
+  job: { readonly args: Readonly<Record<string, unknown>>; readonly everyMs?: number; readonly runs: number },
+): Record<string, unknown> {
   const given = Object.entries(job.args);
-  const generated: [string, Value] = ["idempotencyKey", `${jobId}-${String(job.runs)}`];
+  const generated: [string, string] = ["idempotencyKey", `${jobId}-${String(job.runs)}`];
   if (typeof job.everyMs === "number") {
     return Object.fromEntries([...given, generated]);
   }

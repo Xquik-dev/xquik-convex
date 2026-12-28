@@ -246,13 +246,13 @@ describe("the Xquik client's schedule", () => {
     const xquik = new Xquik(components.xquik);
     const unkeyed = { account: "NASA", text: "hi" };
     const keyed = { account: "NASA", idempotencyKey: "launch-1", text: "hi" };
-    await faked(async () => {
+    const jobs = await faked(async () => {
       await backend.mutation(async (ctx) => {
         await xquik.schedule(ctx, "createTweet", unkeyed);
         await xquik.schedule(ctx, "createTweet", keyed);
       });
+      return await backend.query(components.xquik.jobs.list, { paginationOpts: FIRST_PAGE });
     });
-    const jobs = await backend.query(components.xquik.jobs.list, { paginationOpts: FIRST_PAGE });
 
     expect(jobs.page.map(({ args }): unknown => args)).toStrictEqual([keyed, unkeyed]);
   });
