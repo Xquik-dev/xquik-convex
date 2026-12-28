@@ -1,5 +1,5 @@
 import { api, internal } from "#src/component/_generated/api.ts";
-import { componentTest, faked, stubFetch } from "./helpers.js";
+import { componentTest, faked, stubFetch, tick } from "./helpers.js";
 import { describe, expect, it, vi } from "vitest";
 
 const ONE_REQUEST = 1;
@@ -38,6 +38,31 @@ const EXTRACTION = {
   waitUrl: "https://xquik.com/api/v1/extractions/1/wait",
 };
 const WRITE = { args: { targetTweetId: "1", toolType: "reply_extractor" }, operation: "createExtraction" };
+const CALLER_KEY = "launch-1";
+const KEYED_ARGS = { idempotencyKey: CALLER_KEY, targetTweetId: "1", toolType: "reply_extractor" };
+
+interface Job {
+  readonly args: Readonly<Record<string, string>>;
+  readonly everyMs?: number;
+  readonly operation: string;
+}
+
+async function keysSent(job: Job): Promise<{ jobId: string; keys: (string | null)[] }> {
+  const convex = componentTest();
+  const answer = vi
+    .fn<() => Response>(() => Response.json(EXTRACTION))
+    .mockReturnValueOnce(Response.json({ error: "busy" }, { status: 503 }));
+  const recorded = stubFetch(answer);
+  const jobId = await faked(async () => {
+    const id = await convex.mutation(api.jobs.enqueue, job);
+    await tick(convex);
+    await tick(convex);
+    await tick(convex);
+    await tick(convex);
+    return id;
+  });
+  return { jobId, keys: recorded.map(({ headers }) => headers.get("idempotency-key")) };
+}
 
 describe("job runs", () => {
   it("runs a scheduled read once and keeps its result", { timeout: 10_000 }, async () => {
@@ -134,12 +159,8 @@ describe("repeating jobs", () => {
     stubFetch(() => Response.json({ events: [EVENT, EVENT, UNDATED, LATER], hasMore: false }));
     const jobId = await faked(async () => {
       const id = await convex.mutation(api.jobs.enqueue, { args: {}, everyMs: 60_000, operation: "listEvents" });
-      const tick = async (): Promise<void> => {
-        vi.runOnlyPendingTimers();
-        await convex.finishInProgressScheduledFunctions();
-      };
-      await tick();
-      await tick();
+      await tick(convex);
+      await tick(convex);
       return id;
     });
 
@@ -200,5 +221,23 @@ describe("idempotency keys", () => {
     });
 
     expect(recorded.map(({ headers }) => headers.get("idempotency-key"))).toStrictEqual([`${jobId}-0`]);
+  });
+});
+
+describe("idempotency keys the caller passes", () => {
+  it("gives way to a new key on each run of a repeating job", { timeout: 10_000 }, async () => {
+    expect.hasAssertions();
+
+    const { jobId, keys } = await keysSent({ args: KEYED_ARGS, everyMs: 60_000, operation: WRITE.operation });
+
+    expect(keys).toStrictEqual([`${jobId}-0`, `${jobId}-0`, `${jobId}-1`, `${jobId}-2`]);
+  });
+
+  it("stays on a one-off job and its retry", { timeout: 10_000 }, async () => {
+    expect.hasAssertions();
+
+    const { keys } = await keysSent({ args: KEYED_ARGS, operation: WRITE.operation });
+
+    expect(keys).toStrictEqual([CALLER_KEY, CALLER_KEY]);
   });
 });

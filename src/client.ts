@@ -21,6 +21,9 @@ type OperationName = keyof ComponentApi["operations"];
 
 type OperationArgs<Name extends OperationName> = FunctionArgs<ComponentApi["operations"][Name]>;
 
+type ScheduleArgs<Name extends OperationName> = Omit<OperationArgs<Name>, "idempotencyKey"> &
+  Partial<Pick<OperationArgs<Name>, Extract<keyof OperationArgs<Name>, "idempotencyKey">>>;
+
 type OperationResult<Name extends OperationName> = FunctionReturnType<ComponentApi["operations"][Name]>;
 
 type ActionCtx = Pick<GenericActionCtx<GenericDataModel>, "runAction">;
@@ -69,7 +72,7 @@ class Xquik {
   public async schedule<Name extends OperationName>(
     ctx: MutationCtx,
     operation: Name,
-    args: OperationArgs<Name>,
+    args: ScheduleArgs<Name>,
     options: Schedule = {},
   ): Promise<string> {
     const job = { args, operation };
@@ -126,4 +129,13 @@ class Xquik {
 
 export { eventDoc, Xquik };
 export { eventFields, type EventFields } from "./component/values.js";
-export type { EventDoc, EventHandler, EventTypes, OperationArgs, OperationName, OperationResult, Schedule };
+export type {
+  EventDoc,
+  EventHandler,
+  EventTypes,
+  OperationArgs,
+  OperationName,
+  OperationResult,
+  Schedule,
+  ScheduleArgs,
+};

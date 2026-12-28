@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { Infer, Value } from "convex/values";
+import type { Args } from "./request.js";
 import { isRecord } from "./shape.js";
 import type { jobStatus } from "./schema.js";
 import { json } from "./values.js";
@@ -63,6 +64,15 @@ function runsAfter(runs: number, next: Plan): number {
     return runs + ONE_RUN;
   }
   return runs;
+}
+
+function runArgs(jobId: string, job: { readonly args: Args; readonly everyMs?: number; readonly runs: number }): Args {
+  const given = Object.entries(job.args);
+  const generated: [string, Value] = ["idempotencyKey", `${jobId}-${String(job.runs)}`];
+  if (typeof job.everyMs === "number") {
+    return Object.fromEntries([...given, generated]);
+  }
+  return Object.fromEntries([generated, ...given]);
 }
 
 function isScheduled(job: { readonly status: string } | null): job is { readonly status: "scheduled" } {
@@ -135,5 +145,5 @@ function checked(definition: Operation, operation: string, sent: Readonly<Outcom
   return sent;
 }
 
-export { checked, failed, isLive, isScheduled, jobDoc, outcome, plan, requireInterval, runsAfter };
+export { checked, failed, isLive, isScheduled, jobDoc, outcome, plan, requireInterval, runArgs, runsAfter };
 export type { Attempt, Failure, Outcome, Plan };
