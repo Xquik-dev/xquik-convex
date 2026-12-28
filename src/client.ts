@@ -21,8 +21,10 @@ type OperationName = keyof ComponentApi["operations"];
 
 type OperationArgs<Name extends OperationName> = FunctionArgs<ComponentApi["operations"][Name]>;
 
-type ScheduleArgs<Name extends OperationName> = Omit<OperationArgs<Name>, "idempotencyKey"> &
-  Partial<Pick<OperationArgs<Name>, Extract<keyof OperationArgs<Name>, "idempotencyKey">>>;
+type ScheduleArgs<Name extends OperationName> = {
+  [Operation in Name]: Omit<OperationArgs<Operation>, "idempotencyKey"> &
+    Partial<Pick<OperationArgs<Operation>, Extract<keyof OperationArgs<Operation>, "idempotencyKey">>>;
+}[Name];
 
 type OperationResult<Name extends OperationName> = FunctionReturnType<ComponentApi["operations"][Name]>;
 
