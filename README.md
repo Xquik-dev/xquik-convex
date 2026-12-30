@@ -136,7 +136,7 @@ The `webhook.test` alert gets a 200 & sets `testedAt` on the endpoint.
 Active account monitors check every 1 to 3 seconds for accounts that posted within 2 hours.
 They check quieter accounts about every 10 seconds.
 Post monitors check every 2 to 4 seconds, and keyword searches can take an hour or more between checks.
-Each active monitor costs 30 credits per active monitor-hour, with stored events and signed webhooks included.
+Each active account or post monitor costs 40 credits per active monitor-hour, and each active keyword monitor costs 60 credits per active monitor-hour, with stored events and signed webhooks included.
 
 To add a webhook made elsewhere, call `xquik.addWebhook(ctx, { secret })` from a mutation.
 Paste the URL it returns.
@@ -282,7 +282,7 @@ No monthly subscription is required, and no free tier exists on Xquik or marketp
 - **Public reads.** 1 credit per delivered tweet, profile, reply, follower, or trends list. X Articles cost 5 credits, and AI analysis costs 2 credits per post.
 - **Posts and replies.** 30 credits per text post or reply, plus 2 credits per started MB of attached media.
 - **Direct messages and standard writes.** 10 credits per completed direct message, like, retweet, bookmark, or follow.
-- **Active monitors.** 30 credits per active monitor-hour. 1-second checks, stored events, and signed webhooks are included.
+- **Active monitors.** 40 credits per active monitor-hour for account and post monitors, and 60 credits per active monitor-hour for keyword monitors. Stored events and signed webhooks are included.
 - **Zero-charge guarantee.** 0 credits on empty, failed, duplicate, or filtered searches.
 
 See [X API pricing & Twitter API pricing](https://docs.xquik.com/guides/billing) or [billing](https://dashboard.xquik.com/en/billing) for current plans & live prices.
