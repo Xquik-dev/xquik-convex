@@ -1642,8 +1642,18 @@
               "object": {
                 "activeDailyEstimate": { "optional": false, "shape": "string" },
                 "activeHourlyBurn": { "optional": false, "shape": "string" },
-                "creditsPerActiveMonitorDay": { "optional": false, "shape": { "literal": "720" } },
-                "creditsPerActiveMonitorHour": { "optional": false, "shape": { "literal": "30" } },
+                "creditsPerActiveMonitorDay": { "optional": false, "shape": "string" },
+                "creditsPerActiveMonitorHour": { "optional": false, "shape": "string" },
+                "creditsPerMonitorHour": {
+                  "optional": false,
+                  "shape": {
+                    "object": {
+                      "account": { "optional": false, "shape": "string" },
+                      "keyword": { "optional": false, "shape": "string" },
+                      "post": { "optional": false, "shape": "string" }
+                    }
+                  }
+                },
                 "eventsIncluded": { "optional": false, "shape": "boolean" },
                 "instantCheckIntervalSeconds": { "optional": false, "shape": "number" },
                 "unlimitedSlots": { "optional": false, "shape": "boolean" }
